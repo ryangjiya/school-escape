@@ -89,6 +89,15 @@ button.primary{background:var(--acc);color:#06140c;font-weight:700;border:0}
 .board .tm{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .board .tm small{display:block;opacity:.65;font-size:12px}
 .empty{opacity:.7;font-size:14px;margin:0 0 14px}
+.selwrap{position:relative;margin-bottom:8px}
+.selwrap::after{content:'▾';position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--acc);pointer-events:none;font-size:14px}
+#roomSel{width:100%;min-height:46px;border-radius:10px;border:1px solid rgba(127,224,168,.5);background:#0c1116;color:var(--ink);font:500 16px 'Noto Sans KR',sans-serif;padding:0 40px 0 12px;appearance:none;-webkit-appearance:none;cursor:pointer}
+#roomSel:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+#roomSel option{background:#141b22;color:var(--ink)}
+.rec{margin:14px 0 16px;padding:16px;border-radius:14px;background:rgba(127,224,168,.1);border:1px solid rgba(127,224,168,.35);text-align:center}
+.rec span{display:block;font-size:15px;opacity:.85}
+.rec b{display:block;font:700 clamp(34px,8vw,46px)/1.15 'Noto Sans KR',sans-serif;color:#ffd54a;margin:4px 0;font-variant-numeric:tabular-nums}
+.rec small{display:block;font-size:13px;opacity:.7}
 .fb{border-top:1px solid rgba(255,255,255,.12);margin:4px 0 14px;padding-top:14px}
 .fb h3{margin:0 0 4px;font-size:17px;color:var(--acc)}
 .fb label{display:block;font-size:14px;margin:10px 0 6px;opacity:.9}
@@ -145,7 +154,7 @@ button{touch-action:manipulation}
   <div class="field"><input id="nameIn" maxlength="10" placeholder="예: 지야쌤" autocomplete="nickname"></div>
   <div id="roomBox">
     <label class="note" style="display:block;opacity:.9;margin-bottom:6px">방 고르기 · <b style="color:var(--acc)">한 방에 최대 10명</b>까지 함께 보여요</label>
-    <div class="pick" id="roomPick" style="margin-bottom:8px"><button type="button" data-r="auto" class="on">자동 배정</button><button type="button" data-r="1">1모둠</button><button type="button" data-r="2">2모둠</button><button type="button" data-r="3">3모둠</button><button type="button" data-r="4">4모둠</button><button type="button" data-r="5">5모둠</button><button type="button" data-r="6">6모둠</button><button type="button" data-r="7">7모둠</button><button type="button" data-r="8">8모둠</button><button type="button" data-r="9">9모둠</button><button type="button" data-r="10">10모둠</button></div>
+    <div class="selwrap"><select id="roomSel" aria-label="방 고르기"><option value="auto" selected>자동 배정 (추천)</option><option value="1">1모둠</option><option value="2">2모둠</option><option value="3">3모둠</option><option value="4">4모둠</option><option value="5">5모둠</option><option value="6">6모둠</option><option value="7">7모둠</option><option value="8">8모둠</option><option value="9">9모둠</option><option value="10">10모둠</option></select></div>
     <p class="note">친구와 같은 모둠 번호를 고르면 같은 방에서 만나요. 고른 방이 가득 차면 다음 모둠으로 자동으로 옮겨져요.</p>
   </div>
   <p class="note mtip">휴대폰은 가로로 돌리면 더 편해요. 왼쪽 아래 버튼으로 움직이고, 화면을 끌어 둘러보고, 물건을 톡 눌러 조사해요.</p>
@@ -167,8 +176,9 @@ button{touch-action:manipulation}
 </div></div>
 
 <div class="ov" id="end"><div class="card">
-  <p class="big">탈출 성공!</p>
-  <p id="endT"></p>
+  <p class="big" style="margin-bottom:6px">탈출 성공!</p>
+  <p style="margin:0 0 2px;opacity:.85">달빛 비치는 운동장으로 무사히 빠져나왔어요.</p>
+  <div class="rec"><span>당신의 기록은</span><b id="endTime">0분 00초</b><small id="endSub"></small></div>
   <form class="fb" id="fbForm">
     <h3>의견 보내기</h3>
     <div class="pick stars" id="fbStar" aria-label="별점"><button type="button" data-v="1" aria-label="별 1개">★</button><button type="button" data-v="2" aria-label="별 2개">★</button><button type="button" data-v="3" aria-label="별 3개">★</button><button type="button" data-v="4" aria-label="별 4개">★</button><button type="button" data-v="5" aria-label="별 5개">★</button></div>
@@ -196,7 +206,7 @@ button{touch-action:manipulation}
 <script>
 /* 새 버전 자동 확인 */
 (function(){
-  var BUILD = '202611291950';
+  var BUILD = '202611291954';
   try {
     fetch('version.txt?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
@@ -876,7 +886,7 @@ function loop(now){
     if (p.z < -42 && !S.done){
       S.done = true; S.playing = false;
       const raw = (now - S.start) / 1000; S.score = Math.round((raw + S.hints * 30) * 10) / 10;
-      $('#endT').textContent = `기록 ${fmtS(S.score)} (플레이 ${fmt(raw)} + 힌트 ${S.hints}번 × 30초). 달빛 비치는 운동장으로 무사히 빠져나왔다!`;
+      $('#endTime').textContent = fmtS(S.score); $('#endSub').textContent = S.hints ? `플레이 ${fmtS(raw)} + 힌트 ${S.hints}번 × 30초` : '힌트 없이 탈출했어요!';
       setTimeout(() => { $('#end').classList.add('on'); modal = true; }, 400);
     }
   }
@@ -1197,11 +1207,7 @@ async function placeMe(){
     toast('모든 방이 가득 찼어요. 다른 사람은 안 보이지만 혼자서 계속할 수 있어요.');
   } catch (e) { ROOM = null; }
 }
-$('#roomPick').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  PICK = b.dataset.r === 'auto' ? 'auto' : Number(b.dataset.r);
-  [...$('#roomPick').children].forEach(x => x.classList.toggle('on', x === b));
-});
+$('#roomSel').addEventListener('change', e => { PICK = e.target.value === 'auto' ? 'auto' : Number(e.target.value); });
 if (URL_ROOM) $('#roomBox').innerHTML = `<p class="note">선생님이 정한 방: <b style="color:var(--acc)"></b></p>`, $('#roomBox b').textContent = roomLabel(URL_ROOM);
 
 function init(){
