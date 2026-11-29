@@ -185,7 +185,7 @@ button{touch-action:manipulation}
     <div class="field" style="margin:10px 0 6px"><input id="fbText" maxlength="80" placeholder="한 줄 의견 (선택)" aria-label="한 줄 의견"><button class="primary" type="submit" id="fbSend">보내기</button></div>
     <p class="note" id="fbStatus" style="margin:0">선생님만 볼 수 있어요.</p>
   </form>
-  <div class="row"><button class="primary" id="againBtn">다시 하기</button></div>
+  <div class="row"><button id="endExit">나가기</button><button class="primary" id="againBtn">다시 하기</button></div>
 </div></div>
 
 <div class="ov" id="exitOv"><div class="card">
@@ -206,7 +206,7 @@ button{touch-action:manipulation}
 <script>
 /* 새 버전 자동 확인 */
 (function(){
-  var BUILD = '202611291954';
+  var BUILD = '202611292007';
   try {
     fetch('version.txt?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
@@ -929,7 +929,7 @@ $('#fbForm').addEventListener('submit', async e => {
 let exitWasModal = false;
 $('#exitBtn').onclick = () => { exitWasModal = modal; modal = true; $('#exitOv').classList.add('on'); $('#exitNo').focus(); };
 $('#exitNo').onclick = () => { $('#exitOv').classList.remove('on'); modal = exitWasModal; };
-$('#exitYes').onclick = () => {
+function doExit(){
   $('#exitOv').classList.remove('on');
   S.playing = false; modal = true;
   try { if (TRYROOM) TRYROOM.leave(); } catch (e) {}
@@ -938,6 +938,8 @@ $('#exitYes').onclick = () => {
   try { window.close(); } catch (e) {}
   setTimeout(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); $('#bye').classList.add('on'); }, 250);
 };
+$('#exitYes').onclick = doExit;
+$('#endExit').onclick = doExit;
 $('#byeAgain').onclick = () => location.reload();
 
 /* ---------- 함께 하기 (다른 사람 캐릭터) ---------- */
