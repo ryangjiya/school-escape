@@ -141,8 +141,8 @@ button{touch-action:manipulation}
   <div class="field"><input id="nameIn" maxlength="10" placeholder="예: 지야쌤" autocomplete="nickname"></div>
   <p class="note mtip">휴대폰은 가로로 돌리면 더 편해요. 왼쪽 아래 버튼으로 움직이고, 화면을 끌어 둘러보고, 물건을 톡 눌러 조사해요.</p>
   <p class="note">같은 링크로 지금 들어와 있는 사람들이 캐릭터로 보여요. 퍼즐은 각자 풀어요. <span style="opacity:.7">캐릭터: Kenney Mini Characters (CC0, kenney.nl)</span></p>
-  <p class="note">힌트를 보려면 <b style="color:#ff8fa3">♥ 하트</b>가 필요해요. 방마다 사물 속에 하트가 최대 2개 숨어 있어요. 힌트 1번에 하트 1개, 기록 +30초. 빨리 탈출하면 명예의 전당에 이름을 올릴 수 있어요.</p>
-  <div class="row"><button id="hofBtn">명예의 전당</button><button class="primary" id="startBtn">눈 뜨기</button></div>
+  <p class="note">힌트를 보려면 <b style="color:#ff8fa3">♥ 하트</b>가 필요해요. 방마다 사물 속에 하트가 최대 2개 숨어 있어요. 힌트 1번에 하트 1개, 기록 +30초.</p>
+  <div class="row"><button class="primary" id="startBtn">눈 뜨기</button></div>
 </div></div>
 
 <div class="ov" id="msg"><div class="card">
@@ -160,9 +160,6 @@ button{touch-action:manipulation}
 <div class="ov" id="end"><div class="card">
   <p class="big">탈출 성공!</p>
   <p id="endT"></p>
-  <form class="field" id="hofForm"><input id="hofName" maxlength="12" placeholder="명예의 전당에 올릴 이름" aria-label="이름" autocomplete="nickname"><button class="primary" type="submit">등록</button></form>
-  <p class="note" id="hofStatus"></p>
-  <ol class="board" id="endBoard"></ol>
   <form class="fb" id="fbForm">
     <h3>의견 보내기</h3>
     <div class="pick stars" id="fbStar" aria-label="별점"><button type="button" data-v="1" aria-label="별 1개">★</button><button type="button" data-v="2" aria-label="별 2개">★</button><button type="button" data-v="3" aria-label="별 3개">★</button><button type="button" data-v="4" aria-label="별 4개">★</button><button type="button" data-v="5" aria-label="별 5개">★</button></div>
@@ -184,20 +181,13 @@ button{touch-action:manipulation}
   <div class="row" style="justify-content:center"><button class="primary" id="byeAgain">다시 들어가기</button></div>
 </div></div>
 
-<div class="ov" id="hof"><div class="card">
-  <h2>명예의 전당</h2>
-  <p class="note" id="hofScope">기록을 불러오는 중…</p>
-  <ol class="board" id="hofBoard"></ol>
-  <div class="row"><button class="primary" id="hofClose">닫기</button></div>
-</div></div>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 /* 새 버전 자동 확인 */
 (function(){
-  var BUILD = '202611291638';
+  var BUILD = '202611291930';
   try {
     fetch('version.txt?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
@@ -824,7 +814,7 @@ function loop(now){
       S.done = true; S.playing = false;
       const raw = (now - S.start) / 1000; S.score = Math.round((raw + S.hints * 30) * 10) / 10;
       $('#endT').textContent = `기록 ${fmtS(S.score)} (플레이 ${fmt(raw)} + 힌트 ${S.hints}번 × 30초). 달빛 비치는 운동장으로 무사히 빠져나왔다!`;
-      setTimeout(() => { $('#end').classList.add('on'); modal = true; $('#hofName').focus(); showBoard($('#endBoard'), null); }, 400);
+      setTimeout(() => { $('#end').classList.add('on'); modal = true; }, 400);
     }
   }
   moveAvatars(dt); if (S.playing || S.done) sendPresence(now);
@@ -834,43 +824,10 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 
-/* ---------- 명예의 전당 ---------- */
+/* ---------- 이름 정리 ---------- */
 const fmtS = s => `${Math.floor(s / 60)}분 ${String(Math.floor(s % 60)).padStart(2, '0')}초`;
-const LKEY = 'school-escape-hof-s2';
 const BAD = /(시발|씨발|ㅅㅂ|병신|ㅂㅅ|개새|좆|존나|섹스|fuck|shit|bitch)/i;
 const safeName = v => { const n = clean(v); return BAD.test(n) ? '익명' : n; };
-const validRec = r => r && typeof r === 'object' && typeof r.name === 'string' && Number.isFinite(Number(r.score)) && Number(r.score) > 20 && Number(r.score) < 36000;
-function localRows(){ try { return JSON.parse(localStorage.getItem(LKEY) || '[]').filter(validRec); } catch (e) { return []; } }
-function mergeRows(a, b){ const m = new Map(); [...a, ...b].filter(validRec).forEach(r => m.set(`${r.at}|${r.name}`, {name:safeName(r.name).slice(0, 12) || '익명', score:Math.round(Number(r.score) * 10) / 10, hints:Math.max(0, Math.min(8, Number(r.hints) | 0)), at:Number(r.at) || 0})); return [...m.values()].sort((x, y) => x.score - y.score).slice(0, 50); }
-function saveRows(rows){ try { localStorage.setItem(LKEY, JSON.stringify(mergeRows(localRows(), rows))); return true; } catch (e) { return false; } }
-let HOF = null;
-async function loadRows(){ return {shared:!!HOF, rows:localRows().slice(0, 10)}; }
-let myAt = 0;
-async function showBoard(ol, scopeEl){
-  ol.innerHTML = '';
-  const {shared, rows} = await loadRows();
-  if (scopeEl) scopeEl.textContent = shared ? '함께 접속한 사람들과 공유되는 기록 (상위 10명)' : '이 기기에서 세운 기록 (상위 10명)';
-  if (!rows.length){ const li = document.createElement('p'); li.className = 'empty'; li.textContent = '아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!'; ol.appendChild(li); return; }
-  rows.forEach(r => {
-    const li = document.createElement('li'); if (r.at === myAt) li.className = 'me';
-    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name;
-    const tm = document.createElement('span'); tm.className = 'tm'; tm.textContent = fmtS(r.score);
-    const sm = document.createElement('small'); sm.textContent = `힌트 ${r.hints}번`; tm.appendChild(sm);
-    li.append(nm, tm); ol.appendChild(li);
-  });
-}
-$('#hofForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const name = safeName($('#hofName').value).slice(0, 12);
-  if (!name){ $('#hofStatus').textContent = '이름을 입력해 주세요.'; return; }
-  const btn = e.target.querySelector('button'); btn.disabled = true; $('#hofName').disabled = true;
-  myAt = Date.now();
-  const rec = {name, score:S.score, hints:S.hints, at:myAt};
-  const ok = saveRows([rec]);
-  if (HOF){ try { HOF.set(prev => ({rows:mergeRows((prev && Array.isArray(prev.rows)) ? prev.rows : [], [rec])})); } catch (err) {} }
-  $('#hofStatus').textContent = !ok ? '기록을 저장하지 못했어요.' : HOF ? '명예의 전당에 등록했어요! 지금 접속한 사람들에게도 공유돼요.' : '이 기기의 명예의 전당에 등록했어요.';
-  showBoard($('#endBoard'), null);
-});
 /* ---------- 의견 보내기 (선생님 구글 설문지로 전송) ---------- */
 const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdXp708PBnYEm6GjoltuAL376HfWsE49SAbR02W5PgULyPtPA/formResponse';
 const FB = {star:0, level:0};
@@ -885,7 +842,7 @@ $('#fbForm').addEventListener('submit', async e => {
   if (!FB.star && !text){ $('#fbStatus').textContent = '별점을 눌러 주세요.'; return; }
   const btn = $('#fbSend'); btn.disabled = true; $('#fbStatus').textContent = '보내는 중…';
   const body = new URLSearchParams();
-  body.append('entry.329280985', (safeName($('#hofName').value) || myName || '익명').slice(0, 12));
+  body.append('entry.329280985', (myName || '익명').slice(0, 12));
   if (FB.star) body.append('entry.747244946', String(FB.star));
   body.append('entry.442765060', (text || '(의견 없음)') + `\n[기록 ${S.score ? fmtS(S.score) : '-'} · 힌트 ${S.hints}번 · 방 ${ROOM_NAME}]`);
   try {
@@ -908,8 +865,6 @@ $('#exitYes').onclick = () => {
   setTimeout(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); $('#bye').classList.add('on'); }, 250);
 };
 $('#byeAgain').onclick = () => location.reload();
-$('#hofBtn').onclick = () => { $('#hof').classList.add('on'); showBoard($('#hofBoard'), $('#hofScope')); };
-$('#hofClose').onclick = () => $('#hof').classList.remove('on');
 
 /* ---------- 함께 하기 (다른 사람 캐릭터) ---------- */
 const PAL = ['#ff6b6b', '#ffb84d', '#4dd0e1', '#9b7bff', '#6bd66b', '#ff7ac8', '#5c9dff', '#f4e04d'];
@@ -1137,12 +1092,6 @@ const ROOM_NAME = (new URLSearchParams(location.search).get('room') || 'main').r
       push();
     });
     try { const all = me.getAll() || {}; for (const k in all) if (accept(all[k]) && Object.keys(all[k]).length) others.set(k, {p:all[k], t:Date.now()}); } catch (e) {}
-    try {
-      HOF = room.makeState('hof-s2', {rows:[]});
-      const absorb = v => { if (v && Array.isArray(v.rows) && v.rows.length <= 60) saveRows(v.rows); };
-      absorb(HOF.get && HOF.get()); HOF.onChange(v => absorb(v));
-      const mine = localRows(); if (mine.length) HOF.set(prev => ({rows:mergeRows((prev && Array.isArray(prev.rows)) ? prev.rows : [], mine)}));
-    } catch (e) { HOF = null; }
     ROOM.presence({nm:myName || '', c:myColor, st:-1});
     push();
   } catch (e) { ROOM = null; }
@@ -1154,7 +1103,7 @@ function init(){
   $('#loading').remove();
   requestAnimationFrame(loop);
 }
-$('#startBtn').onclick = () => { myName = safeName($('#nameIn').value) || `손님${Math.floor(Math.random() * 900 + 100)}`; try { localStorage.setItem('school-escape-name', myName); } catch (e) {} $('#hofName').value = myName; $('#intro').classList.remove('on'); S.playing = true; S.start = performance.now(); toast('문이 잠겨 있다… 칠판에 뭔가 적혀 있다.'); };
+$('#startBtn').onclick = () => { myName = safeName($('#nameIn').value) || `손님${Math.floor(Math.random() * 900 + 100)}`; try { localStorage.setItem('school-escape-name', myName); } catch (e) {} $('#intro').classList.remove('on'); S.playing = true; S.start = performance.now(); toast('문이 잠겨 있다… 칠판에 뭔가 적혀 있다.'); };
 $('#againBtn').onclick = () => location.reload();
 const fontsReady = Promise.all(['700 40px "Noto Sans KR"', '500 40px "Noto Sans KR"', '700 40px "Gaegu"'].map(f => document.fonts.load(f, SRC)));
 Promise.race([fontsReady, new Promise(r => setTimeout(r, 6000))]).then(init, init);
