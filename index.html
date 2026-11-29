@@ -167,7 +167,7 @@ button{touch-action:manipulation}
 <script>
 /* 새 버전 자동 확인 */
 (function(){
-  var BUILD = '202611291605';
+  var BUILD = '202611291611';
   try {
     fetch('version.txt?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
@@ -806,7 +806,7 @@ function loop(now){
 
 /* ---------- 명예의 전당 ---------- */
 const fmtS = s => `${Math.floor(s / 60)}분 ${String(Math.floor(s % 60)).padStart(2, '0')}초`;
-const LKEY = 'school-escape-hof';
+const LKEY = 'school-escape-hof-s2';
 const BAD = /(시발|씨발|ㅅㅂ|병신|ㅂㅅ|개새|좆|존나|섹스|fuck|shit|bitch)/i;
 const safeName = v => { const n = clean(v); return BAD.test(n) ? '익명' : n; };
 const validRec = r => r && typeof r === 'object' && typeof r.name === 'string' && Number.isFinite(Number(r.score)) && Number(r.score) > 20 && Number(r.score) < 36000;
@@ -1070,7 +1070,7 @@ const ROOM_NAME = (new URLSearchParams(location.search).get('room') || 'main').r
     });
     try { const all = me.getAll() || {}; for (const k in all) if (accept(all[k]) && Object.keys(all[k]).length) others.set(k, {p:all[k], t:Date.now()}); } catch (e) {}
     try {
-      HOF = room.makeState('hof', {rows:[]});
+      HOF = room.makeState('hof-s2', {rows:[]});
       const absorb = v => { if (v && Array.isArray(v.rows) && v.rows.length <= 60) saveRows(v.rows); };
       absorb(HOF.get && HOF.get()); HOF.onChange(v => absorb(v));
       const mine = localRows(); if (mine.length) HOF.set(prev => ({rows:mergeRows((prev && Array.isArray(prev.rows)) ? prev.rows : [], mine)}));
