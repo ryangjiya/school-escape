@@ -38,7 +38,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.primary{background:var(--acc);color:#06140c;font-weight:700;border:0}
 #cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(220,255,235,.55);pointer-events:none}
 #inv{position:fixed;bottom:12px;right:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:none;z-index:2}
-#inv button{pointer-events:auto;background:var(--panel);font-size:14px;min-height:40px;padding:0 12px;white-space:nowrap}
+#inv button{pointer-events:auto;background:var(--panel);font-size:13px;min-height:58px;min-width:64px;padding:6px 10px 5px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:2px;border-color:rgba(255,213,74,.55)}
+#inv button svg{width:28px;height:28px}
+#inv button.got{animation:got 1.1s ease-out}
+@keyframes got{0%{transform:translateY(-140px) scale(1.6);opacity:0}35%{opacity:1}70%{transform:translateY(0) scale(1.15)}100%{transform:none;box-shadow:0 0 0 0 rgba(255,213,74,0)}}
+@media (pointer:coarse){#dpad{bottom:max(84px,calc(env(safe-area-inset-bottom) + 78px))}}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--panel);border:1px solid rgba(127,224,168,.35);padding:10px 16px;border-radius:10px;width:max-content;max-width:min(90vw,520px);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:3}
 #toast.on{opacity:1}
 #notices{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 64px);display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:4;pointer-events:none;max-width:min(80vw,360px)}
@@ -192,7 +196,7 @@ button{touch-action:manipulation}
 <script>
 /* 새 버전 자동 확인 */
 (function(){
-  var BUILD = '202611291943';
+  var BUILD = '202611291950';
   try {
     fetch('version.txt?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
@@ -374,6 +378,19 @@ function studentDesk(x, z, i){
   if (i === 4){ const n = box(0.12, 0.012, 0.09, 0xfffbe6, -0.2, 0.765, 0.05, g); n.rotation.y = -0.4; }
   act(g, i === 5 ? heartSpot('r1-bag', '책상에 걸린 가방 앞주머니에서', '가방에는 필통과 문제집뿐이다.') : i === 4 ? () => showMsg('책상 위 쪽지', '<div class="hand">ㅋㅋ 담임 서랍 비번 알아냄!<br>→ 0603<br>아무한테도 말하지 마~</div>') : () => toast('누군가의 책상이다. 교과서와 문제집뿐이다.'));
 }
+const lockerInside = [
+  canvasTex(180, 100, (g, w, h) => { g.fillStyle = '#26323b'; g.fillRect(0, 0, w, h); [['#c0392b', 18], ['#2e6fb0', 40], ['#27ae60', 58], ['#f1c40f', 74]].forEach(([c, x]) => { g.fillStyle = c; g.fillRect(x, 28, 14, 66); }); }),
+  canvasTex(180, 100, (g, w, h) => { g.fillStyle = '#26323b'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8e8e2'; g.fillRect(30, 34, 80, 56); g.fillStyle = '#2e4a8a'; g.fillRect(30, 34, 80, 10); g.fillStyle = '#ddd'; g.fillRect(120, 70, 40, 22); }),
+  canvasTex(180, 100, (g, w, h) => { g.fillStyle = '#26323b'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(20, 80, 140, 6); })
+];
+const heartInside = canvasTex(180, 100, (g, w, h) => {
+  g.fillStyle = '#26323b'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8e8e2'; g.fillRect(24, 30, 90, 62);
+  g.fillStyle = '#ff6b8b'; g.beginPath(); const x = 130, y = 46; g.moveTo(x, y + 10); g.bezierCurveTo(x, y - 6, x - 22, y - 6, x - 22, y + 8); g.bezierCurveTo(x - 22, y + 22, x, y + 30, x, y + 40); g.bezierCurveTo(x, y + 30, x + 22, y + 22, x + 22, y + 8); g.bezierCurveTo(x + 22, y - 6, x, y - 6, x, y + 10); g.fill();
+});
+const lockerMatEmpty = new THREE.MeshStandardMaterial({map:texOf(lockerInside[1]), roughness:0.9});
+const SWINGS = [];
+function swing(obj, target){ const s = SWINGS.find(x => x.obj === obj); if (s) s.target = target; else SWINGS.push({obj, target}); }
+
 function room1(){
   const board = canvasTex(1024, 400, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#24523f'); gr.addColorStop(1, '#1b4434'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -402,10 +419,27 @@ function room1(){
   for (let r = 0; r < 3; r++) for (let cI = 0; cI < 3; cI++) studentDesk(0.2 + cI * 1.4, -2.7 - r * 1.7, r * 3 + cI);
   // 사물함
   for (let i = 0; i < 8; i++){
-    const lx = -3.85 + i * 1.1, lk = grp(lx, 0, 0);
+    const lx = -3.85 + i * 1.1, lk = grp(lx, 0, 0), hinges = [];
     box(1.06, 1.3, 0.42, M(0x7fa8c9, {roughness:0.45, metalness:0.2}), 0, 0.65, -0.18, lk);
-    [0.35, 0.98].forEach(y => { box(0.98, 0.56, 0.02, M(0x8db6d6, {roughness:0.4, metalness:0.2}), 0, y, -0.4, lk); box(0.04, 0.1, 0.03, METAL, 0.4, y, -0.42, lk); });
-    act(lk, i === 5 ? heartSpot('r1-locker', '사물함 안 체육복 주머니에서', '사물함에는 체육복과 실내화뿐이다.') : () => toast('사물함을 열어 봤지만 교과서만 잔뜩 들어 있다.'));
+    [0.35, 0.98].forEach((y, j) => {
+      const inner = plane(0.9, 0.5, j === 1 && i === 5 ? heartInside : lockerInside[(i + j) % lockerInside.length], 0, y, -0.392, Math.PI, lk);
+      if (j === 1 && i === 5) lk.userData.heartPlane = inner;
+      const h = new THREE.Group(); h.position.set(-0.49, y, -0.4); lk.add(h);
+      box(0.98, 0.56, 0.02, M(0x8db6d6, {roughness:0.4, metalness:0.2}), 0.49, 0, -0.012, h);
+      box(0.04, 0.1, 0.03, METAL, 0.89, 0, -0.035, h);
+      for (let k = 0; k < 3; k++) box(0.5, 0.012, 0.004, 0x6f96b6, 0.49, 0.16 - k * 0.04, -0.024, h);
+      hinges.push(h);
+    });
+    const isHeart = i === 5, findHeart = heartSpot('r1-locker', '사물함 안 체육복 주머니에서', '사물함에는 체육복과 실내화뿐이다.');
+    act(lk, () => {
+      const open = !lk.userData.open; lk.userData.open = open;
+      hinges.forEach(h => swing(h, open ? 1.75 : 0));
+      if (!open) return;
+      setTimeout(() => {
+        if (isHeart){ findHeart(); if (lk.userData.heartPlane) lk.userData.heartPlane.material = lockerMatEmpty; }
+        else toast(['사물함 안에는 교과서와 문제집뿐이다.', '체육복과 실내화가 들어 있다.', '빈 사물함이다. 먼지만 있다.'][i % 3]);
+      }, 380);
+    });
   }
   [0x2e6fb0, 0xc0392b, 0xf1c40f].forEach((c, i) => cyl(0.12, 0.12, 0.24, c, -3.4 + i * 2.6, 1.42, -0.2));
   // 교탁 + 출석부
@@ -723,11 +757,23 @@ function brandMarks(){
 
 /* ---------- 게임 로직 ---------- */
 function openDoor(k, text){ S.open[k] = true; toast(text); }
-function addItem(n, d){ S.inv[n] = d; renderInv(); }
+const ICONS = {
+  key:'<svg viewBox="0 0 32 32" fill="none" stroke="#ffd54a" stroke-width="3" stroke-linecap="round"><circle cx="10" cy="16" r="6"/><path d="M16 16h13M24 16v5M28 16v4"/></svg>',
+  tongs:'<svg viewBox="0 0 32 32" fill="none" stroke="#cfd8dc" stroke-width="2.6" stroke-linecap="round"><path d="M6 4l14 22M14 4L8 26M20 26l3 3M8 26l-2 3"/></svg>',
+  tweezers:'<svg viewBox="0 0 32 32" fill="none" stroke="#b0bec5" stroke-width="2.6" stroke-linecap="round"><path d="M12 4l3 18M20 4l-3 18M15 22l1 6M17 22l-1 6"/></svg>',
+  item:'<svg viewBox="0 0 32 32" fill="none" stroke="#7fe0a8" stroke-width="2.6"><rect x="6" y="9" width="20" height="16" rx="3"/><path d="M6 14h20"/></svg>'
+};
+const iconOf = n => /열쇠/.test(n) ? ICONS.key : /집게/.test(n) ? ICONS.tongs : /핀셋/.test(n) ? ICONS.tweezers : ICONS.item;
+function addItem(n, d){ S.inv[n] = d; renderInv(n); const c = n.charCodeAt(n.length - 1) - 0xAC00; toast(`${n}${c >= 0 && c < 11172 && c % 28 ? '을' : '를'} 얻었다! 아래 소지품 칸에 들어갔다.`); }
 function removeItem(n){ delete S.inv[n]; renderInv(); }
-function renderInv(){
+function renderInv(fresh){
   const inv = $('#inv'); inv.innerHTML = '';
-  Object.entries(S.inv).forEach(([n, d]) => { const el = document.createElement('button'); el.textContent = n; el.onclick = () => showMsg(n, `<p>${d}</p>`); inv.appendChild(el); });
+  Object.entries(S.inv).forEach(([n, d]) => {
+    const el = document.createElement('button'); el.innerHTML = iconOf(n);
+    const lb = document.createElement('span'); lb.textContent = n; el.appendChild(lb);
+    if (n === fresh) el.classList.add('got');
+    el.setAttribute('aria-label', n); el.onclick = () => showMsg(n, `<p>${d}</p>`); inv.appendChild(el);
+  });
 }
 let tT;
 function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => el.classList.remove('on'), 2600); }
@@ -835,6 +881,7 @@ function loop(now){
     }
   }
   moveAvatars(dt); if (S.playing || S.done) sendPresence(now);
+  for (const sw of SWINGS) sw.obj.rotation.y += (sw.target - sw.obj.rotation.y) * Math.min(1, dt * 7);
   for (let k = 1; k <= 4; k++) if (S.open[k] && doors[k].position.x < 1.42) doors[k].position.x = Math.min(1.42, doors[k].position.x + dt * 1.6);
   cam.rotation.y = yaw; cam.rotation.x = pitch;
   R.render(scene, cam);
