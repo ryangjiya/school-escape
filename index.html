@@ -187,7 +187,7 @@ button{touch-action:manipulation}
 <script>
 /* 새 버전 자동 확인 */
 (function(){
-  var BUILD = '202611291930';
+  var BUILD = '202611291933';
   try {
     fetch('version.txt?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
@@ -704,6 +704,18 @@ function room4(){
   windowAt(1, -37, 1.6); windowAt(-1, -36.6, 1.6);
 }
 
+/* ---------- 플레이 메이븐 로고 (방마다 작은 벽 스티커) ---------- */
+function brandMarks(){
+  const tex = new THREE.TextureLoader().load('playmaven.png');
+  tex.encoding = THREE.sRGBEncoding; tex.anisotropy = ANISO;
+  const mat = new THREE.MeshStandardMaterial({map:tex, transparent:true, opacity:0.5, roughness:0.95, depthWrite:false});
+  [[2.6, 2.3, -0.01, Math.PI], [4.485, 2.3, -16.3, R_WALL], [-4.485, 2.1, -28.4, L_WALL], [-2.8, 2.4, -39.885, 0]].forEach(([x, y, z, ry]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.28), mat);
+    m.position.set(x, y, z); m.rotation.y = ry; m.userData.flat = true; scene.add(m);
+    act(m, () => toast('Play Maven 플레이 메이븐 · Creative Learning Studio'));
+  });
+}
+
 /* ---------- 게임 로직 ---------- */
 function openDoor(k, text){ S.open[k] = true; toast(text); }
 function addItem(n, d){ S.inv[n] = d; renderInv(); }
@@ -1098,7 +1110,7 @@ const ROOM_NAME = (new URLSearchParams(location.search).get('room') || 'main').r
 })();
 
 function init(){
-  buildRooms(); room1(); room2(); room3(); room4(); loadModels();
+  buildRooms(); room1(); room2(); room3(); room4(); brandMarks(); loadModels();
   scene.traverse(o => { if (o.isMesh){ o.receiveShadow = true; o.castShadow = !o.userData.flat && !(o.material.transparent); } });
   $('#loading').remove();
   requestAnimationFrame(loop);
