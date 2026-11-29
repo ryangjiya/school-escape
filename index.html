@@ -41,6 +41,14 @@ button.primary{background:var(--acc);color:#06140c;font-weight:700;border:0}
 #inv button{pointer-events:auto;background:var(--panel);font-size:14px;min-height:40px;padding:0 12px;white-space:nowrap}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--panel);border:1px solid rgba(127,224,168,.35);padding:10px 16px;border-radius:10px;width:max-content;max-width:min(90vw,520px);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:3}
 #toast.on{opacity:1}
+#notices{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 64px);display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:4;pointer-events:none;max-width:min(80vw,360px)}
+.notice{background:rgba(14,18,26,.94);border:1px solid rgba(127,224,168,.5);border-left:5px solid var(--acc);border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:nin .35s ease-out;transition:opacity .4s,transform .4s}
+.notice b{color:var(--acc)}
+.notice.final{border-left-color:#ffd54a;border-color:rgba(255,213,74,.6);font-size:15px}
+.notice.final b{color:#ffd54a}
+.notice.out{opacity:0;transform:translateX(20px)}
+@keyframes nin{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.notice{animation:none}}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;font-size:15px;color:#9fb0b8}
 .ov{position:fixed;inset:0;display:none;background:rgba(4,6,12,.74);padding:16px;z-index:5;overflow:auto;-webkit-overflow-scrolling:touch}
 .ov.on{display:flex}
@@ -101,6 +109,7 @@ button{touch-action:manipulation}
   <button id="hintBtn">힌트</button>
 </div>
 <div id="toast" role="status"></div>
+<div id="notices" aria-live="polite"></div>
 <div id="inv"></div>
 <div id="dpad" aria-label="이동 버튼">
   <span></span><button data-k="f" aria-label="앞으로">▲</button><span></span>
@@ -832,6 +841,16 @@ const clean = v => String(v || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u
 function hashC(k){ let h = 0; for (const ch of String(k)) h = (h * 31 + ch.charCodeAt(0)) | 0; return PAL[Math.abs(h) % PAL.length]; }
 const stageText = st => st >= 4 ? '탈출 성공!' : st >= 0 ? `${st + 1}/4 ${ROOMS[st].name}` : '';
 let PEOPLE = [], whoOpen = false;
+const lastSt = new Map();
+function notice(name, text, final){
+  const box = $('#notices'); if (!box) return;
+  const el = document.createElement('div'); el.className = 'notice' + (final ? ' final' : '');
+  const b = document.createElement('b'); b.textContent = name + '님';
+  el.append(b, document.createTextNode(text));
+  box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();
+  setTimeout(() => el.classList.add('out'), final ? 6000 : 4200);
+  setTimeout(() => el.remove(), final ? 6500 : 4700);
+}
 function labelCanvas(nm, st, col){
   return canvasTex(256, 84, (g, w, h) => {
     g.fillStyle = 'rgba(10,14,24,.78)'; g.beginPath(); g.moveTo(16, 4); g.arcTo(w - 4, 4, w - 4, h - 4, 14); g.arcTo(w - 4, h - 4, 4, h - 4, 14); g.arcTo(4, h - 4, 4, 4, 14); g.arcTo(4, 4, w - 4, 4, 14); g.fill();
@@ -947,6 +966,12 @@ function syncPeers(peers){
   for (const p of peers){
     if (!p || p.isMe || p.kind !== 'viewer') continue;
     const pr = p.presence || {}, x = Number(pr.x), z = Number(pr.z);
+    { const nst = Number.isFinite(Number(pr.st)) ? Math.max(-1, Math.min(4, Number(pr.st) | 0)) : -1, old = lastSt.get(p.peer), who = safeName(pr.nm) || '친구';
+      if (old !== undefined && old >= 0 && nst > old){
+        for (let r = old; r < nst; r++) if (!(nst === 4 && r === 3)) notice(who, `이 ${ROOMS[r].name}을 탈출했어요!`, false);
+        if (nst === 4) notice(who, '이 학교를 최종 탈출했어요! 운동장에 도착!', true);
+      }
+      lastSt.set(p.peer, nst); }
     PEOPLE.push({nm:safeName(pr.nm) || '이름 입력 중', st:Number.isFinite(Number(pr.st)) ? Math.max(-1, Math.min(4, Number(pr.st) | 0)) : -1, col:PAL.includes(pr.c) ? pr.c : hashC(p.peer), idle:Date.now() - (p.updatedAt || Date.now()) > 120000});
     if (!isFinite(x) || !isFinite(z) || Math.abs(x) > 50 || z > 5 || z < -90) continue;
     seen.add(p.peer);
