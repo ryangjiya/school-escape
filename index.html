@@ -103,6 +103,8 @@ button{touch-action:manipulation}
 .mtip{display:none}
 @media (pointer:coarse){.mtip{display:block}.hud{padding:8px}.chip{padding:7px 10px;font-size:13px}#hintBtn{min-height:40px;padding:0 12px}.card{padding:18px}.big{font-size:32px}}
 @media (hover:hover) and (pointer:fine){#dpad{display:none}}
+#exitBtn{border-color:rgba(255,123,107,.6)}
+@media (max-width:560px){#toast{top:calc(env(safe-area-inset-top) + 118px)}#notices{top:calc(env(safe-area-inset-top) + 170px)}}
 @media (max-height:480px){#dpad{bottom:12px}#inv{left:auto;right:12px;justify-content:flex-end;max-width:50%}}
 @media (prefers-reduced-motion:reduce){.code.bad span{animation:none}#toast{transition:none}}
 </style>
@@ -116,7 +118,7 @@ button{touch-action:manipulation}
   <div class="chip" id="time">00:00</div>
   <button class="chip" id="peers" hidden aria-label="접속한 사람 보기">함께 1명</button>
   <div class="chip" id="hearts" title="힌트 하트">♥ 0</div>
-  <button id="hintBtn">힌트</button>
+  <div style="display:flex;gap:6px"><button id="hintBtn">힌트</button><button id="exitBtn" aria-label="게임 나가기">나가기</button></div>
 </div>
 <div id="toast" role="status"></div>
 <div id="notices" aria-live="polite"></div>
@@ -170,6 +172,18 @@ button{touch-action:manipulation}
   <div class="row"><button class="primary" id="againBtn">다시 하기</button></div>
 </div></div>
 
+<div class="ov" id="exitOv"><div class="card">
+  <h2>게임을 나갈까요?</h2>
+  <p>지금까지 푼 내용은 저장되지 않아요. 다시 들어오면 처음부터 시작해요.</p>
+  <div class="row"><button id="exitNo">계속하기</button><button class="primary" id="exitYes">나가기</button></div>
+</div></div>
+
+<div class="ov" id="bye"><div class="card" style="text-align:center">
+  <p class="big">게임을 나갔어요</p>
+  <p>함께해 줘서 고마워요! 이제 이 탭(창)을 닫아 주세요.</p>
+  <div class="row" style="justify-content:center"><button class="primary" id="byeAgain">다시 들어가기</button></div>
+</div></div>
+
 <div class="ov" id="hof"><div class="card">
   <h2>명예의 전당</h2>
   <p class="note" id="hofScope">기록을 불러오는 중…</p>
@@ -183,7 +197,7 @@ button{touch-action:manipulation}
 <script>
 /* 새 버전 자동 확인 */
 (function(){
-  var BUILD = '202611291634';
+  var BUILD = '202611291638';
   try {
     fetch('version.txt?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
@@ -880,6 +894,20 @@ $('#fbForm').addEventListener('submit', async e => {
     $('#fbForm').querySelectorAll('button, input').forEach(x => x.disabled = true);
   } catch (err) { btn.disabled = false; $('#fbStatus').textContent = '보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }
 });
+/* ---------- 나가기 ---------- */
+let exitWasModal = false;
+$('#exitBtn').onclick = () => { exitWasModal = modal; modal = true; $('#exitOv').classList.add('on'); $('#exitNo').focus(); };
+$('#exitNo').onclick = () => { $('#exitOv').classList.remove('on'); modal = exitWasModal; };
+$('#exitYes').onclick = () => {
+  $('#exitOv').classList.remove('on');
+  S.playing = false; modal = true;
+  try { if (TRYROOM) TRYROOM.leave(); } catch (e) {}
+  ROOM = null; $('#peers').hidden = true;
+  for (const a of avatars.values()) scene.remove(a.g); avatars.clear();
+  try { window.close(); } catch (e) {}
+  setTimeout(() => { document.querySelectorAll('.ov.on').forEach(o => o.classList.remove('on')); $('#bye').classList.add('on'); }, 250);
+};
+$('#byeAgain').onclick = () => location.reload();
 $('#hofBtn').onclick = () => { $('#hof').classList.add('on'); showBoard($('#hofBoard'), $('#hofScope')); };
 $('#hofClose').onclick = () => $('#hof').classList.remove('on');
 
@@ -1090,11 +1118,12 @@ function sendPresence(now){
   const key = JSON.stringify(body); if (key === lastSent) return;
   lastSent = key; lastSendT = now; ROOM.presence(body).catch(() => {});
 }
+let TRYROOM = null;
 const ROOM_NAME = (new URLSearchParams(location.search).get('room') || 'main').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'main';
 (async () => {
   try {
     const {joinRoom} = await import('https://esm.run/trystero@0.27.0');
-    const room = joinRoom({appId:'jiyassam-school-escape-2026'}, ROOM_NAME);
+    const room = joinRoom({appId:'jiyassam-school-escape-2026'}, ROOM_NAME); TRYROOM = room;
     const me = room.makeUserState('p', {});
     const others = new Map();
     let cur = {};
