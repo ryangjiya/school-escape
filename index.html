@@ -187,7 +187,7 @@ button{touch-action:manipulation}
 <script>
 /* 새 버전 자동 확인 */
 (function(){
-  var BUILD = '202611291933';
+  var BUILD = '202611291937';
   try {
     fetch('version.txt?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(t){
       t = (t || '').trim();
@@ -856,7 +856,7 @@ $('#fbForm').addEventListener('submit', async e => {
   const body = new URLSearchParams();
   body.append('entry.329280985', (myName || '익명').slice(0, 12));
   if (FB.star) body.append('entry.747244946', String(FB.star));
-  body.append('entry.442765060', (text || '(의견 없음)') + `\n[기록 ${S.score ? fmtS(S.score) : '-'} · 힌트 ${S.hints}번 · 방 ${ROOM_NAME}]`);
+  body.append('entry.442765060', `[기록 ${S.score ? fmtS(S.score) : '-'} · 힌트 ${S.hints}번${ROOM_NAME !== 'main' ? ' · 방 ' + ROOM_NAME : ''}] ${text || '(의견 없음)'}`);
   try {
     await fetch(FORM_URL, {method:'POST', mode:'no-cors', body});
     $('#fbStatus').textContent = '의견을 보냈어요. 고마워요!';
