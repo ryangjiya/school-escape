@@ -188,7 +188,9 @@ scene.background = lin(0x0a0e18);
 scene.fog = new THREE.Fog(lin(0x0a0e18), 12, 34);
 const cam = new THREE.PerspectiveCamera(68, 1, 0.05, 160);
 cam.rotation.order = 'YXZ';
-cam.position.set(-1.2, 1.6, -1.8);
+const SPAWNS = [[-1.2, -1.8], [-2.6, -2.0], [-1.6, -3.4], [-2.8, -4.6], [-1.4, -6.2], [-3.0, -7.0], [3.9, -1.4], [-0.6, -8.2]];
+const SP0 = SPAWNS[Math.floor(Math.random() * SPAWNS.length)];
+cam.position.set(SP0[0], 1.6, SP0[1]);
 let yaw = 0, pitch = -0.05;
 function resize(){ const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -990,6 +992,7 @@ function moveAvatars(dt){
     const p = a.g.position, k = Math.min(1, dt * 8), dx = a.tx - p.x, dz = a.tz - p.z;
     p.x += dx * k; p.z += dz * k;
     let dy = a.tyaw - a.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); a.g.rotation.y += dy * k;
+    a.g.visible = Math.hypot(p.x - cam.position.x, p.z - cam.position.z) > 0.55;
     const sp = Math.hypot(dx, dz) / Math.max(dt, 0.001), moving = sp > 0.25;
     a.walk += moving ? dt * 9 : 0; a.amp = (a.amp || 0) + ((moving ? 0.55 : 0) - (a.amp || 0)) * Math.min(1, dt * 8);
     if (a.mixer){ a.mixer.update(dt); play(a, moving ? 'walk' : a.st >= 4 ? 'cheer' : 'idle'); continue; }
